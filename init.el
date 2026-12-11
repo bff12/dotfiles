@@ -4,7 +4,6 @@
 (setq auto-save-default nil)
 (setq make-backup-files nil)
 (setq auth-sources '("~/.authinfo"))
-;; gpg it will ask you directly in the minibuffer at the bottom of your screen.
 (setq epa-pinentry-mode 'loopback)
 (setq org-startup-folded 'overview)
 (setq initial-major-mode 'org-mode)
@@ -26,13 +25,15 @@
 (setq-default indent-tabs-mode nil)
 (setq tab-width 2)
 (setq use-package-always-ensure t)
-(set-face-attribute 'default nil :font "IBM Plex Mono" :height 150)
+(set-face-attribute 'default nil :font "Inconsolata" :height 150)
 (setq message-kill-buffer-on-exit t)
 (setq company-tooltip-align-annotations t)
 (setq frame-title-format
       '((:eval (if (buffer-file-name)
                    (abbreviate-file-name (buffer-file-name))
                  "%b"))))
+(setq eval-expression-print-level nil)
+(setq eval-expression-print-length nil)
 (setq scroll-margin 0
       scroll-conservatively 100000
       scroll-preserve-screen-position 1)
@@ -45,6 +46,7 @@
                          ;; "--tab-width" "2"
                          ))
 
+(setq browse-url-browser-function #'xwidget-webkit-browse-url)
 
 (winner-mode 1)
 
@@ -66,8 +68,12 @@
 '(org-agenda-files
   '("/Users/brenofarias/Documents/agenda.org"))
 
-'(org-safe-remote-resources
-  '("\\`https://fniessen\\.github\\.io/org-html-themes/org/readtheorg\\.setup\\'"))
+(defun my/play-sound (orgin-fn sound)
+  (cl-destructuring-bind (_ _ file) sound
+    (make-process :name (concat "play-sound-" file)
+                  :connection-type 'pipe
+                  :command `("afplay" ,file))))
+(advice-add 'play-sound :around 'my/play-sound)
 
 (require 'package)
 (add-to-list 'package-archives
@@ -145,7 +151,7 @@
 (defun scroll-pdf ()
   "Auto Scroll PDF."
   (interactive)
-  (run-with-timer 0 (* 0.8) 'pdf-view-next-line-or-next-page 1))
+  (run-with-timer 0 (* 3.0) 'pdf-view-next-line-or-next-page 1))
 
 (defun my-vterm-custom-buffer-name (name)
   "Open a new vterm buffer with a specified NAME."
@@ -187,7 +193,9 @@
 
 
 (add-hook 'before-save-hook 'whitespace-cleanup)
-(add-hook 'pdf-view-mode-hook (lambda() (linum-mode -1)))
+(add-hook 'prog-mode-hook #'hs-minor-mode)
+(add-hook 'doc-view-mode-hook (lambda () (display-line-numbers-mode -1)))
+(add-hook 'pdf-view-mode-hook (lambda () (display-line-numbers-mode -1)))
 (add-hook 'typescript-mode-hook #'setup-tide-mode)
 (add-hook 'web-mode-hook
           (lambda ()
@@ -200,6 +208,8 @@
 
 
 (use-package tide :ensure t)
+
+(use-package sudoku :ensure t)
 
 (use-package diminish)
 
@@ -331,6 +341,9 @@
   :hook (org-mode . org-pdftools-setup-link))
 (pdf-tools-install)
 
+(load (expand-file-name "pdf-tts.el" user-emacs-directory))
+(load (expand-file-name "org-dot-export.el" user-emacs-directory))
+
 (use-package org-superstar
   :after org
   :hook (org-mode . org-superstar-mode)
@@ -401,17 +414,6 @@
   (set-face-foreground 'git-gutter:added "green4")
   (set-face-foreground 'git-gutter:deleted "red"))
 
-(use-package plantuml-mode
-  :init
-  (setq plantuml-default-exec-mode 'jar)
-  (setq plantuml-jar-path "~/temp/plantuml-1.2022.8.jar")
-  (setq org-plantuml-jar-path (expand-file-name "~/temp/plantuml-1.2022.8.jar"))
-  (setq org-startup-with-inline-images t)
-  (with-eval-after-load "org"
-    (add-to-list 'org-src-lang-modes '("plantuml" . plantuml)))
-  (org-babel-do-load-languages 'org-babel-load-languages '((plantuml . t)
-                                                           (js . t))))
-
 ( use-package evil
   :init
   (setq evil-want-C-u-scroll t)
@@ -454,7 +456,7 @@
 
 (use-package leuven-theme
   :config
-  (load-theme 'leuven t))
+  (load-theme 'leuven-dark t))
 
 (use-package add-node-modules-path)
 
@@ -462,6 +464,7 @@
   '(progn
      (add-hook 'web-mode-hook #'add-node-modules-path)
      (add-hook 'web-mode-hook #'prettier-js-mode)))
+
 
 (use-package flycheck
   :ensure t
